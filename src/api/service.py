@@ -205,7 +205,8 @@ def execute_query(
         total_empty = rewrite_ms + retrieval_ms
         log.info(
             "query_stages request_id=%s rewrite_ms=%d retrieval_ms=%d synthesis_ms=0 "
-            "total_ms=%d chunks_retrieved=0 chunks_cited=0 outcome=empty_retrieval",
+            "total_ms=%d chunks_retrieved=0 chunks_cited=0 reranker_applied=False "
+            "outcome=empty_retrieval",
             rid,
             rewrite_ms,
             retrieval_ms,
@@ -221,7 +222,7 @@ def execute_query(
                 latency_ms=total_empty,
                 chunks_retrieved=0,
                 chunks_cited=0,
-                reranker_used=cfg.reranker.enabled,
+                reranker_used=False,
                 model=synth_cfg.model,
                 rewrite_latency_ms=rewrite_ms,
                 retrieval_latency_ms=retrieval_ms,
@@ -258,7 +259,7 @@ def execute_query(
     total_ms = rewrite_ms + retrieval_ms + synth_ms
     log.info(
         "query_stages request_id=%s rewrite_ms=%d retrieval_ms=%d synthesis_ms=%d "
-        "total_ms=%d chunks_retrieved=%d chunks_cited=%d outcome=success",
+        "total_ms=%d chunks_retrieved=%d chunks_cited=%d reranker_applied=%s outcome=success",
         rid,
         rewrite_ms,
         retrieval_ms,
@@ -266,6 +267,7 @@ def execute_query(
         total_ms,
         len(retrieval.results),
         len(cited_sources),
+        retrieval.reranker_applied,
     )
     return QuerySuccessResponse(
         policy_block=policy_block,
@@ -277,7 +279,7 @@ def execute_query(
             latency_ms=total_ms,
             chunks_retrieved=len(retrieval.results),
             chunks_cited=len(cited_sources),
-            reranker_used=retrieval.reranker_enabled,
+            reranker_used=retrieval.reranker_applied,
             model=synth.metadata.model,
             rewrite_latency_ms=rewrite_ms,
             retrieval_latency_ms=retrieval_ms,

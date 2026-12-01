@@ -113,5 +113,13 @@ class RetrievalResult(BaseModel):
     query: RewriteResult
     results: list[SearchResult]
     preset: RankingPreset
-    reranker_enabled: bool
+    reranker_enabled: bool = Field(..., description="Config flag: cross-encoder reranking was requested")
+    reranker_applied: bool = Field(
+        default=False,
+        description=(
+            "Outcome: every returned result carries a cross-encoder rerank_score. "
+            "False when the reranker is disabled, hit its latency-budget fallback, "
+            "or had no candidates."
+        ),
+    )
     elapsed_ms: float = 0.0

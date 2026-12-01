@@ -60,7 +60,14 @@ class QueryMetadata(BaseModel):
     latency_ms: int = Field(..., ge=0)
     chunks_retrieved: int = Field(..., ge=0)
     chunks_cited: int = Field(..., ge=0)
-    reranker_used: bool
+    reranker_used: bool = Field(
+        ...,
+        description=(
+            "True only if cross-encoder rerank scores were actually applied to the returned "
+            "results. False when reranking is disabled, fell back to hybrid order after "
+            "exceeding its latency budget, or there was nothing to rerank."
+        ),
+    )
     model: str
     rewrite_latency_ms: int | None = None
     retrieval_latency_ms: int | None = None

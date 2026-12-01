@@ -18,12 +18,23 @@ import weaviate
 
 from .config import RetrievalConfig
 from .hybrid_search import search as hybrid_search
-from .models import RankingPreset, RetrievalResult, RewriteResult
+from .models import RankingPreset, RetrievalResult, RewriteResult, SearchResult
 from .query_rewriter import rewrite
 from .ranking import rank
 from .reranker import rerank
 
 log = logging.getLogger("retrieval.pipeline")
+
+
+def reranker_was_applied(results: list[SearchResult], *, reranker_enabled: bool) -> bool:
+    """
+    True only when cross-encoder scores were kept on every returned result.
+
+    ``rerank()`` returns hybrid-ordered results without ``rerank_score`` when the
+    reranker is disabled or exceeds its latency budget, and ``rank()`` preserves
+    ``rerank_score`` — so its presence is the observable outcome of reranking.
+    """
+    return reranker_enabled and bool(results) and all(r.rerank_score is not None for r in results)
 
 
 def retrieve_from_rewrite(
@@ -70,13 +81,15 @@ def retrieve_from_rewrite(
     )
     reranked = rerank(qtext, hybrid_results, cfg=cfg)
     ranked = rank(reranked, cfg=cfg.ranking)
+    reranker_applied = reranker_was_applied(ranked, reranker_enabled=cfg.reranker.enabled)
 
     elapsed_ms = (time.perf_counter() - t0) * 1000
     log.info(
-        "retrieve_from_rewrite() done in %.0fms — %d chunks (reranker=%s)",
+        "retrieve_from_rewrite() done in %.0fms — %d chunks (reranker=%s, reranker_applied=%s)",
         elapsed_ms,
         len(ranked),
         cfg.reranker.enabled,
+        reranker_applied,
     )
 
     return RetrievalResult(
@@ -84,6 +97,7 @@ def retrieve_from_rewrite(
         results=ranked,
         preset=preset,
         reranker_enabled=cfg.reranker.enabled,
+        reranker_applied=reranker_applied,
         elapsed_ms=elapsed_ms,
     )
 
